@@ -7,26 +7,28 @@ const { promisify } = require('node:util');
 
 const scrypt = promisify(crypto.scrypt);
 const ROOT = __dirname;
-const DATA_DIR = path.join(ROOT, 'data');
+const DATA_DIR = path.resolve(process.env.KALA_DATA_DIR || path.join(ROOT, 'data'));
+const UPLOAD_DIR = path.resolve(process.env.KALA_UPLOAD_DIR || path.join(ROOT, 'assets', 'uploads'));
 const DB_FILE = path.join(DATA_DIR, 'store.json');
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '127.0.0.1';
+const LOCAL_PREVIEW_ORIGINS = new Set(['http://127.0.0.1:5500', 'http://localhost:5500']);
 const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
 const sessions = new Map();
 let writeQueue = Promise.resolve();
 
 const DEMO_ARTISTS = [
-  { name: 'Sample Artist — Mithila Studio', city: 'Mithila, Bihar', artForms: 'Madhubani / Mithila painting', bio: 'Illustrative demo artist profile for trying the KALA artist store. This is not a real person or seller.' },
-  { name: 'Sample Artist — Odisha Studio', city: 'Puri, Odisha', artForms: 'Pattachitra', bio: 'Illustrative demo artist profile for trying the KALA artist store. This is not a real person or seller.' },
-  { name: 'Sample Artist — Warli Studio', city: 'Maharashtra', artForms: 'Warli painting', bio: 'Illustrative demo artist profile for trying the KALA artist store. This is not a real person or seller.' },
-  { name: 'Sample Artist — Tamil Bronze Studio', city: 'Tamil Nadu', artForms: 'Chola bronze sculpture', bio: 'Illustrative demo artist profile for trying the KALA artist store. This is not a real person or seller.' },
-  { name: 'Sample Artist — Jaipur Blue Pottery Studio', city: 'Jaipur, Rajasthan', artForms: 'Jaipur blue pottery', bio: 'Illustrative demo craft-store profile. This is not a real person or seller.' },
-  { name: 'Sample Artist — Channapatna Toy Studio', city: 'Channapatna, Karnataka', artForms: 'Channapatna lacquered wood toys', bio: 'Illustrative demo craft-store profile. This is not a real person or seller.' },
-  { name: 'Sample Artist — Bidri Craft Studio', city: 'Bidar, Karnataka', artForms: 'Bidriware metal craft', bio: 'Illustrative demo craft-store profile. This is not a real person or seller.' },
-  { name: 'Sample Artist — Kutch Embroidery Studio', city: 'Kutch, Gujarat', artForms: 'Kutchi embroidery and textiles', bio: 'Illustrative demo craft-store profile. This is not a real person or seller.' },
-  { name: 'Sample Artist — Dhokra Metal Craft Studio', city: 'West Bengal, India', artForms: 'Dhokra / Dokra lost-wax metal craft', bio: 'Illustrative demo craft-store profile. This is not a real person or seller.' },
-  { name: 'Sample Artist — Kashmir Woodcraft Studio', city: 'Kashmir, India', artForms: 'Kashmiri woodcarving', bio: 'Illustrative demo craft-store profile. This is not a real person or seller.' },
-  { name: 'Sample Artist — Assam Bamboo Craft Studio', city: 'Assam, India', artForms: 'Assamese bamboo craft', bio: 'Illustrative demo craft-store profile. This is not a real person or seller.' }
+  { name: 'Sample Artist — Mithila Studio', city: 'Mithila, Bihar', artForms: 'Madhubani / Mithila painting', bio: 'A lively sample studio imagining fish, flowers, and village scenes in the fine-lined Madhubani style. Demo profile; no real seller.' },
+  { name: 'Sample Artist — Odisha Studio', city: 'Puri, Odisha', artForms: 'Pattachitra', bio: 'A sample Puri workshop devoted to intricate mythological stories painted on cloth with bold borders. Demo profile; no real seller.' },
+  { name: 'Sample Artist — Warli Studio', city: 'Maharashtra', artForms: 'Warli painting', bio: 'Picture a tiny village celebration in white rice-paste shapes on an earthy ground. This imagined Warli store is for demo only.' },
+  { name: 'Sample Artist — Tamil Bronze Studio', city: 'Tamil Nadu', artForms: 'Chola bronze sculpture', bio: 'An imagined bronze atelier exploring graceful temple forms and the lost-wax tradition. Sample store profile, not a real seller.' },
+  { name: 'Sample Artist — Jaipur Blue Pottery Studio', city: 'Jaipur, Rajasthan', artForms: 'Jaipur blue pottery', bio: 'Cobalt blooms, turquoise leaves, and hand-painted curves give this fictional Jaipur pottery shop its sunny character. Demo only.' },
+  { name: 'Sample Artist — Channapatna Toy Studio', city: 'Channapatna, Karnataka', artForms: 'Channapatna lacquered wood toys', bio: 'Bright little wooden animals and spinning tops, finished in the cheerful lacquered colors of Channapatna. Imaginary sample shop.' },
+  { name: 'Sample Artist — Bidri Craft Studio', city: 'Bidar, Karnataka', artForms: 'Bidriware metal craft', bio: 'A fictional Bidar bench where silvery floral inlay meets deep black metal for keepsake vessels and decor. Demo profile.' },
+  { name: 'Sample Artist — Kutch Embroidery Studio', city: 'Kutch, Gujarat', artForms: 'Kutchi embroidery and textiles', bio: 'Mirror work, vivid thread, and geometric stitching inspire this imagined Kutch textile corner. Sample description; no real seller.' },
+  { name: 'Sample Artist — Dhokra Metal Craft Studio', city: 'West Bengal, India', artForms: 'Dhokra / Dokra lost-wax metal craft', bio: 'A fictional craft nook celebrating the rustic lines and hand-cast character of Dhokra metal figures. Demo profile only.' },
+  { name: 'Sample Artist — Kashmir Woodcraft Studio', city: 'Kashmir, India', artForms: 'Kashmiri woodcarving', bio: 'Imagine delicate vines and petals carved into warm walnut wood in a small Kashmiri workshop. This is an illustrative store.' },
+  { name: 'Sample Artist — Assam Bamboo Craft Studio', city: 'Assam, India', artForms: 'Assamese bamboo craft', bio: 'A fictional Assam craft shop weaving useful baskets and home pieces from local bamboo with patient, practiced hands. Demo only.' }
 ];
 const DEMO_LISTINGS = [
   { id: 101, title: 'Mithila Garden Panel', artist: DEMO_ARTISTS[0].name, place: DEMO_ARTISTS[0].city, style: 'Madhubani', category: 'Painting', medium: 'Demo listing · handmade painting', year: 'Sample store item', price: 3500, image: 'assets/madhubani-asha-jha.jpg', description: 'Sample store listing to demonstrate cart and artist contact. The image is a licensed tradition reference, not a photograph of this demo item.', forSale: true, isSample: true },
@@ -166,7 +168,8 @@ async function api(req, res, url) {
     await saveStore(store);
     const token = crypto.randomBytes(32).toString('base64url');
     sessions.set(token, { userId: user.id, expiresAt: Date.now() + SESSION_TTL });
-    return sendJson(res, 201, { user: safeUser(user) }, { 'Set-Cookie': `kala_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL / 1000}` });
+    const secureCookie = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+    return sendJson(res, 201, { user: safeUser(user) }, { 'Set-Cookie': `kala_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL / 1000}${secureCookie}` });
   }
 
   if (req.method === 'POST' && route === '/api/auth/login') {
@@ -181,7 +184,8 @@ async function api(req, res, url) {
     if (known.length !== candidate.length || !crypto.timingSafeEqual(known, candidate)) return sendJson(res, 401, { error: 'Email or password is incorrect.' });
     const token = crypto.randomBytes(32).toString('base64url');
     sessions.set(token, { userId: user.id, expiresAt: Date.now() + SESSION_TTL });
-    return sendJson(res, 200, { user: safeUser(user) }, { 'Set-Cookie': `kala_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL / 1000}` });
+    const secureCookie = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+    return sendJson(res, 200, { user: safeUser(user) }, { 'Set-Cookie': `kala_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL / 1000}${secureCookie}` });
   }
 
   if (req.method === 'POST' && route === '/api/auth/logout') {
@@ -234,10 +238,9 @@ async function api(req, res, url) {
         ? imageBytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
         : imageBytes.subarray(0, 4).toString() === 'RIFF' && imageBytes.subarray(8, 12).toString() === 'WEBP';
     if (!validSignature) return sendJson(res, 400, { error: 'The selected file does not match its image type.' });
-    const uploadDirectory = path.join(ROOT, 'assets', 'uploads');
-    await fs.mkdir(uploadDirectory, { recursive: true });
+    await fs.mkdir(UPLOAD_DIR, { recursive: true });
     const filename = `artist-${user.id}-${crypto.randomUUID()}.${extension}`;
-    await fs.writeFile(path.join(uploadDirectory, filename), imageBytes, { flag: 'wx' });
+    await fs.writeFile(path.join(UPLOAD_DIR, filename), imageBytes, { flag: 'wx' });
     return sendJson(res, 201, { image: `assets/uploads/${filename}` });
   }
 
@@ -384,9 +387,13 @@ async function staticFile(req, res, url) {
   let requested;
   try { requested = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname); }
   catch { return sendJson(res, 400, { error: 'Invalid URL path.' }); }
-  const fullPath = path.resolve(ROOT, `.${requested}`);
-  if (fullPath !== ROOT && !fullPath.startsWith(`${ROOT}${path.sep}`)) return sendJson(res, 403, { error: 'Forbidden.' });
-  if (fullPath === DATA_DIR || fullPath.startsWith(`${DATA_DIR}${path.sep}`) || requested.split('/').some(segment => segment.startsWith('.'))) return sendJson(res, 403, { error: 'Forbidden.' });
+  const isUpload = requested.startsWith('/assets/uploads/');
+  const fullPath = isUpload
+    ? path.resolve(UPLOAD_DIR, requested.slice('/assets/uploads/'.length))
+    : path.resolve(ROOT, `.${requested}`);
+  const allowedRoot = isUpload ? UPLOAD_DIR : ROOT;
+  if (fullPath !== allowedRoot && !fullPath.startsWith(`${allowedRoot}${path.sep}`)) return sendJson(res, 403, { error: 'Forbidden.' });
+  if ((!isUpload && (fullPath === DATA_DIR || fullPath.startsWith(`${DATA_DIR}${path.sep}`))) || requested.split('/').some(segment => segment.startsWith('.'))) return sendJson(res, 403, { error: 'Forbidden.' });
   try {
     const stat = await fs.stat(fullPath);
     if (!stat.isFile()) return sendJson(res, 404, { error: 'Not found.' });
@@ -398,7 +405,18 @@ async function staticFile(req, res, url) {
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
   try {
-    if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    if (url.pathname.startsWith('/api/')) {
+      const origin = req.headers.origin;
+      if (origin && LOCAL_PREVIEW_ORIGINS.has(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Access-Control-Allow-Credentials', 'true');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        res.setHeader('Vary', 'Origin');
+        if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+      }
+      return await api(req, res, url);
+    }
     if (!['GET', 'HEAD'].includes(req.method)) return sendJson(res, 405, { error: 'Method not allowed.' });
     return await staticFile(req, res, url);
   } catch (error) {

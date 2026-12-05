@@ -1,0 +1,9 @@
+node_modules/
+data/*
+!data/.gitkeep
+kala-server.log
+kala-server-error.log
+assets/uploads/*
+!assets/uploads/.gitkeep
+.vscode/
+.DS_Store

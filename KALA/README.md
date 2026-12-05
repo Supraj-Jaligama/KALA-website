@@ -4,11 +4,19 @@ An editorial-style Indian art discovery storefront built with plain HTML, CSS an
 
 ## Run locally
 
-Open a terminal in this folder and run `node server.js`, then open `http://127.0.0.1:3000`. Node.js 20 or newer is required; there are no third-party packages to install. The browser API does not work from a `file://` tab or Python's static server.
+Double-click `START-KALA.bat` in this folder and wait for `KALA is running on 127.0.0.1:3000`, then open `http://127.0.0.1:3000`. Keep the launcher window open while using the site; closing it stops the API server. In VS Code, you can also run `node server.js` in the integrated terminal. Node.js 20 or newer is required; there are no third-party packages to install. The browser API does not work from a `file://` tab or Python's static server.
 
 ## Show KALA on another device on the same Wi-Fi
 
 Stop the local server with Ctrl+C. In PowerShell, run `$env:HOST='0.0.0.0'; node server.js`. Find this computer's Wi-Fi IPv4 address with `ipconfig`, then have the other device open `http://<that-ip>:3000` while connected to the same Wi-Fi. If Windows Firewall asks, allow Node.js on Private networks. Stop the server with Ctrl+C when finished. The default remains bound to `127.0.0.1` for local-only use.
+
+## Public deployment
+
+KALA is a full-stack Node service. `render.yaml` configures one public Render web service with a persistent 1 GB disk for account data and artist uploads. The hosted service uses the `PORT` supplied by Render, binds to `0.0.0.0`, enables secure session cookies, and reports health at `/api/health`.
+
+To deploy, connect the project’s Git repository to Render and create a Blueprint from `render.yaml`. Render assigns an `onrender.com` URL; add a custom domain later if desired. The configured always-on Starter service is paid, and the 1 GB disk is billed separately. Render’s published disk rate is $0.25/GB/month; check its current compute price before creating the service. Free web services sleep after 15 minutes without traffic and cannot attach a persistent disk, so they are not configured here.
+
+The hosted instance starts with empty accounts, messages, and uploaded artist images. Local `data/store.json` and `assets/uploads` are intentionally excluded from Git so local personal data and uploads are not published accidentally. Back up the persistent disk if the hosted site starts receiving real accounts or artwork.
 
 ## Source code
 
