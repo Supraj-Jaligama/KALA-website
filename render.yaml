@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: kala-public
+    runtime: node
+    plan: starter
+    rootDir: KALA
+    buildCommand: npm install --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: KALA_DATA_DIR
+        value: /var/data/data
+      - key: KALA_UPLOAD_DIR
+        value: /var/data/uploads
+    disk:
+      name: kala-data
+      mountPath: /var/data
+      sizeGB: 1
